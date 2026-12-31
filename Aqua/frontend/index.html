@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AquaFlow — Water Supply Planner</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Simple, clean top bar -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a href="#dashboard" class="brand" id="brandLink" aria-label="AquaFlow Home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 36 36" fill="none">
+              <rect width="36" height="36" rx="10" fill="#0B7A75"/>
+              <path d="M18 7C18 7 10.5 15.2 10.5 20.6C10.5 24.8 13.86 28.2 18 28.2C22.14 28.2 25.5 24.8 25.5 20.6C25.5 15.2 18 7 18 7Z" fill="#EAF7F5"/>
+              <path d="M12.2 21.7C14.1 20 16.2 20 18 21.5C19.8 23 21.9 23 23.8 21.3C23.5 24.5 21 26.7 18 26.7C14.9 26.7 12.5 24.6 12.2 21.7Z" fill="#178CCB"/>
+            </svg>
+          </span>
+          <span class="brand-name">AquaFlow</span>
+        </a>
+
+        <nav class="nav-tabs" aria-label="Main Menu">
+          <button class="nav-tab active" data-view="dashboard">Dashboard</button>
+          <button class="nav-tab" data-view="plan">
+            Plan Supply
+            <span class="nav-badge" id="navAlertBadge" hidden>0</span>
+          </button>
+          <button class="nav-tab" data-view="data">Add Data</button>
+        </nav>
+
+        <button class="btn btn-primary" id="quickLogBtn">+ Add Reading</button>
+      </div>
+    </header>
+
+    <!-- Main View Area -->
+    <main class="main-container" id="mainContent">
+      <div class="loading-state">
+        <div class="spinner"></div>
+        <p>Loading water data…</p>
+      </div>
+    </main>
+
+    <!-- Clean, understated footer (no personal/hackathon info) -->
+    <footer class="app-footer">
+      <div class="footer-inner">
+        <span>Estimates are early warnings based on recorded history. Always confirm with field checks before changing supply.</span>
+        <button class="footer-link" id="resetDemoBtn" type="button">Reset sample data</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Simple Area Details Drawer -->
+  <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
+  <aside class="drawer" id="zoneDrawer" aria-label="Area Details" hidden>
+    <div class="drawer-header">
+      <div>
+        <span class="drawer-sub" id="drawerCategory">Area</span>
+        <h2 class="drawer-title" id="drawerTitle">—</h2>
+      </div>
+      <button class="icon-btn" id="closeDrawerBtn" aria-label="Close">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="drawer-body" id="drawerBody"></div>
+  </aside>
+
+  <!-- Simple Add Reading Modal -->
+  <div class="modal-backdrop" id="modalBackdrop" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modalTitle">Add Daily Reading</h2>
+        <button class="icon-btn" id="closeModalBtn" aria-label="Close">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <form id="quickReadingForm" class="modal-body" novalidate>
+        <div class="form-grid-2">
+          <div class="field">
+            <label for="qDate">Date</label>
+            <input type="date" id="qDate" name="date" required />
+          </div>
+          <div class="field">
+            <label for="qZone">Area</label>
+            <select id="qZone" name="zone_id" required></select>
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="field">
+            <label for="qSupply">Water Supplied (kL)</label>
+            <input type="number" step="0.1" min="0" id="qSupply" name="supply_kl" placeholder="e.g. 102" required />
+          </div>
+          <div class="field">
+            <label for="qUsage">Water Used (kL)</label>
+            <input type="number" step="0.1" min="0" id="qUsage" name="consumption_kl" placeholder="e.g. 94" required />
+          </div>
+        </div>
+        <div class="field">
+          <label for="qNote">Note <span class="muted">(optional)</span></label>
+          <input type="text" id="qNote" name="note" placeholder="e.g. Leak checked, normal pressure" />
+        </div>
+        <div id="quickValidationBox" class="msg-box" hidden></div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" id="cancelModalBtn">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Floating Ask Aqua Assistant Button -->
+  <button class="aqua-fab" id="aquaFab" type="button" aria-label="Open Aqua Assistant">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+    <span>Ask Aqua</span>
+  </button>
+
+  <!-- Slide-in Aqua Assistant Panel -->
+  <aside class="aqua-panel" id="aquaPanel" aria-label="Aqua Assistant" hidden>
+    <div class="aqua-head">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span class="aqua-avatar" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5C12 2.5 5.5 10 5.5 14.5C5.5 18.09 8.41 21 12 21C15.59 21 18.5 18.09 18.5 14.5C18.5 10 12 2.5 12 2.5Z"/></svg>
+        </span>
+        <div>
+          <div style="font-weight:700;font-size:15.5px;line-height:1.15;">Aqua Assistant</div>
+          <div style="font-size:12px;opacity:0.85;" id="aquaModeLabel">Explains alerts &amp; water-saving tips</div>
+        </div>
+      </div>
+      <button class="icon-btn aqua-close" id="closeAquaBtn" aria-label="Close Aqua Assistant">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+
+    <div class="aqua-messages" id="aquaMessages">
+      <div class="aqua-bubble bot">
+        Hi! I'm <strong>Aqua</strong>. I look at your daily readings and trends to explain shortage alerts and suggest practical ways to save water.
+      </div>
+    </div>
+
+    <div class="aqua-chips">
+      <button type="button" class="aqua-chip" data-q="Why are shortage alerts active today?">Why are alerts active?</button>
+      <button type="button" class="aqua-chip" data-q="Which areas may face a shortage in the next 5 days?">5-day predictions</button>
+      <button type="button" class="aqua-chip" data-q="Give me practical water-saving tips for our areas.">Water-saving tips</button>
+      <button type="button" class="aqua-chip" data-q="How should we split today's water supply fairly?">Split today's supply</button>
+    </div>
+
+    <form class="aqua-input-row" id="aquaForm">
+      <input type="text" id="aquaInput" placeholder="Ask about any area or alert…" autocomplete="off" />
+      <button type="submit" class="btn btn-primary btn-sm" id="aquaSendBtn">Send</button>
+    </form>
+  </aside>
+
+  <!-- Hover Tooltip -->
+  <div class="chart-tooltip" id="chartTooltip" hidden></div>
+
+  <!-- Toast Messages -->
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>
